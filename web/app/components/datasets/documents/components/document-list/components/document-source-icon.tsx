@@ -33,6 +33,10 @@ const isWebsiteCrawl = (dataSourceType?: string | null) => {
   return dataSourceType === DatasourceType.websiteCrawl
 }
 
+const isSnowindImport = (dataSourceType?: string | null) => {
+  return dataSourceType === DataSourceType.SNOWIND
+}
+
 const isOnlineDrive = (dataSourceType?: string | null) => {
   return dataSourceType === DatasourceType.onlineDrive
 }
@@ -85,6 +89,14 @@ const DocumentSourceIcon: FC<DocumentSourceIconProps> = React.memo(({ doc, fileT
 
   if (isWebsiteCrawl(doc.data_source_type)) {
     return <RiGlobalLine className="me-1.5 size-4" />
+  }
+
+  if (isSnowindImport(doc.data_source_type)) {
+    return (
+      <span className="me-1.5 inline-flex size-4 items-center justify-center rounded-sm bg-components-badge-bg-dimmed text-[9px] font-semibold text-text-secondary">
+        SW
+      </span>
+    )
   }
 
   return null

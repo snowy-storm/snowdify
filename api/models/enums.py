@@ -106,6 +106,7 @@ class DataSourceType(StrEnum):
     UPLOAD_FILE = "upload_file"
     NOTION_IMPORT = "notion_import"
     WEBSITE_CRAWL = "website_crawl"
+    SNOWIND_IMPORT = "snowind_import"
     LOCAL_FILE = "local_file"
     ONLINE_DOCUMENT = "online_document"
     ONLINE_DRIVE = "online_drive"

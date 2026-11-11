@@ -458,7 +458,7 @@ class Document(TypeBase):
     doc_language: Mapped[str | None] = mapped_column(String(255), nullable=True, default=None)
     need_summary: Mapped[bool] = mapped_column(sa.Boolean, nullable=False, server_default=sa.false(), default=False)
 
-    DATA_SOURCES = ["upload_file", "notion_import", "website_crawl"]
+    DATA_SOURCES = ["upload_file", "notion_import", "website_crawl", "snowind_import"]
 
     @property
     def display_status(self):

@@ -2240,6 +2240,10 @@ class DocumentService:
                         notion_info_list = knowledge_config.data_source.info_list.notion_info_list or []
                         for notion_info in notion_info_list:
                             count = count + len(notion_info.pages)
+                    elif knowledge_config.data_source.info_list.data_source_type == "snowind_import":
+                        snowind_info_list = knowledge_config.data_source.info_list.snowind_info_list or []
+                        for snowind_info in snowind_info_list:
+                            count = count + len(snowind_info.pages)
                     elif knowledge_config.data_source.info_list.data_source_type == "website_crawl":
                         website_info = knowledge_config.data_source.info_list.website_info_list
                         assert website_info
@@ -2539,6 +2543,60 @@ class DocumentService:
                 # delete not selected documents
                 if len(exist_document) > 0:
                     removed_notion_ids = list(exist_document.values())
+            elif knowledge_config.data_source.info_list.data_source_type == "snowind_import":
+                snowind_info_list = knowledge_config.data_source.info_list.snowind_info_list
+                if not snowind_info_list:
+                    raise ValueError("No snowind info list found.")
+                exist_page_ids: list[str] = []
+                exist_document = {}
+                documents = list(
+                    session.scalars(
+                        select(Document).where(
+                            Document.dataset_id == dataset.id,
+                            Document.tenant_id == account.current_tenant_id,
+                            Document.data_source_type == DataSourceType.SNOWIND_IMPORT,
+                            Document.enabled.is_(True),
+                        )
+                    ).all()
+                )
+                if documents:
+                    for document in documents:
+                        if document.data_source_info is None:
+                            raise ValueError("SnoWind document data source information is missing.")
+                        data_source_info = json.loads(document.data_source_info)
+                        exist_page_ids.append(data_source_info["snowind_page_id"])
+                        exist_document[data_source_info["snowind_page_id"]] = document.id
+                for snowind_info in snowind_info_list:
+                    for page in snowind_info.pages:
+                        if page.page_id not in exist_page_ids:
+                            data_source_info = {
+                                "credential_id": snowind_info.credential_id,
+                                "snowind_space_id": page.space_id,
+                                "snowind_page_id": page.page_id,
+                                "type": page.type,
+                            }
+                            truncated_page_name = page.page_name[:255] if page.page_name else "nopagename"
+                            document = DocumentService.build_document(
+                                dataset,
+                                dataset_process_rule.id,
+                                knowledge_config.data_source.info_list.data_source_type,
+                                knowledge_config.doc_form,
+                                knowledge_config.doc_language,
+                                data_source_info,
+                                created_from,
+                                position,
+                                account,
+                                truncated_page_name,
+                                batch,
+                            )
+                            document.id = str(uuid.uuid4())
+                            session.add(document)
+                            document_ids.append(document.id)
+                            documents.append(document)
+                            position += 1
+                        else:
+                            exist_document.pop(page.page_id)
+                session.flush()
             elif knowledge_config.data_source.info_list.data_source_type == "website_crawl":
                 website_info = knowledge_config.data_source.info_list.website_info_list
                 if not website_info:
@@ -3221,6 +3279,9 @@ class DocumentService:
         if knowledge_config.data_source.info_list.data_source_type == "notion_import":
             if not knowledge_config.data_source.info_list.notion_info_list:
                 raise ValueError("Notion source info is required")
+        if knowledge_config.data_source.info_list.data_source_type == "snowind_import":
+            if not knowledge_config.data_source.info_list.snowind_info_list:
+                raise ValueError("SnoWind source info is required")
         if knowledge_config.data_source.info_list.data_source_type == "website_crawl":
             if not knowledge_config.data_source.info_list.website_info_list:
                 raise ValueError("Website source info is required")

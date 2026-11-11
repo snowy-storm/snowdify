@@ -244,6 +244,24 @@ class ExtractProcessor:
                 ),
             )
             return extractor.extract()
+        elif extract_setting.datasource_type == DatasourceType.SNOWIND:
+            from extensions.application_services.data_sources import build_snowind_credential_gateway
+            from core.rag.extractor.snowind_extractor import SnowindExtractor
+
+            assert extract_setting.snowind_info is not None, "snowind_info is required"
+            snowind_info = extract_setting.snowind_info
+            client = build_snowind_credential_gateway(database_client=get_session_maker()).build_client(
+                workspace_id=snowind_info.tenant_id,
+                credential_id=snowind_info.credential_id,
+            )
+            extractor = SnowindExtractor(
+                client=client,
+                space_id=snowind_info.snowind_space_id,
+                page_id=snowind_info.snowind_page_id,
+                page_type=snowind_info.snowind_page_type,
+                document_model=snowind_info.document,
+            )
+            return extractor.extract()
         elif extract_setting.datasource_type == DatasourceType.WEBSITE:
             from extensions.application_services.data_sources import build_website_service
 

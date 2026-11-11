@@ -13,6 +13,7 @@ import type {
   ProcessRule,
   SummaryIndexSetting as SummaryIndexSettingType,
 } from '@/models/datasets'
+import type { SnowindPage } from '@/models/snowind'
 import type { RetrievalConfig, RETRIEVE_METHOD } from '@/types/app'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useCallback } from 'react'
@@ -23,7 +24,7 @@ import { toast } from '@/app/notifications'
 import { DataSourceProvider } from '@/models/common'
 import { DataSourceType, ProcessMode } from '@/models/datasets'
 import { consoleQuery } from '@/service/console'
-import { getNotionInfo, getWebsiteInfo } from '../creation-params'
+import { getNotionInfo, getSnowindInfo, getWebsiteInfo } from '../creation-params'
 import { IndexingType } from './use-indexing-config'
 import { MAXIMUM_CHUNK_TOKEN_LENGTH } from './use-segmentation-state'
 
@@ -35,6 +36,8 @@ type UseDocumentCreationOptions = {
   files: StepTwoFile[]
   notionPages: StepTwoNotionPage[]
   notionCredentialId: string
+  snowindPages?: SnowindPage[]
+  snowindCredentialId?: string
   websitePages: CrawlResultItem[]
   crawlOptions?: CrawlOptions
   websiteCrawlProvider?: DataSourceProvider
@@ -68,6 +71,8 @@ export const useDocumentCreation = (options: UseDocumentCreationOptions) => {
     files,
     notionPages,
     notionCredentialId,
+    snowindPages = [],
+    snowindCredentialId = '',
     websitePages,
     crawlOptions,
     websiteCrawlProvider = DataSourceProvider.jinaReader,
@@ -191,6 +196,11 @@ export const useDocumentCreation = (options: UseDocumentCreationOptions) => {
           notionPages,
           notionCredentialId,
         )
+      if (dataSourceType === DataSourceType.SNOWIND)
+        params.data_source!.info_list.snowind_info_list = getSnowindInfo(
+          snowindPages,
+          snowindCredentialId,
+        )
       if (dataSourceType === DataSourceType.WEB) {
         params.data_source!.info_list.website_info_list = getWebsiteInfo({
           websiteCrawlProvider,
@@ -208,6 +218,8 @@ export const useDocumentCreation = (options: UseDocumentCreationOptions) => {
       files,
       notionPages,
       notionCredentialId,
+      snowindPages,
+      snowindCredentialId,
       websitePages,
       websiteCrawlProvider,
       websiteCrawlJobId,

@@ -102,6 +102,18 @@ class NotionInfo(BaseModel):
     pages: list[NotionPage]
 
 
+class SnowindPage(BaseModel):
+    page_id: str
+    page_name: str
+    type: str
+    space_id: str
+
+
+class SnowindInfo(BaseModel):
+    credential_id: str
+    pages: list[SnowindPage]
+
+
 class WebsiteInfo(BaseModel):
     provider: str
     job_id: str
@@ -114,8 +126,9 @@ class FileInfo(BaseModel):
 
 
 class InfoList(BaseModel):
-    data_source_type: Literal["upload_file", "notion_import", "website_crawl"]
+    data_source_type: Literal["upload_file", "notion_import", "website_crawl", "snowind_import"]
     notion_info_list: list[NotionInfo] | None = None
+    snowind_info_list: list[SnowindInfo] | None = None
     file_info_list: FileInfo | None = None
     website_info_list: WebsiteInfo | None = None
 

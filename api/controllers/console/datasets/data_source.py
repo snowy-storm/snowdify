@@ -34,10 +34,13 @@ from services.data_source.binding_application_service import (
     DataSourceBindingStateError,
 )
 from services.data_source.entities.notion_import import NotionPageType
+from services.data_source.entities.snowind_import import SnowindPageType
 from services.data_source.notion_import_application_service import (
     DatasetIsNotNotionSourceError,
     NotionImportCredentialUnavailableError,
 )
+from services.data_source.snowind.application_service import DatasetIsNotSnowindSourceError
+from services.data_source.snowind.credentials import SnowindCredentialUnavailableError
 from services.knowledge.dataset_access import DatasetAccessDeniedError, DatasetNotFoundError
 from services.knowledge.document_sync import SyncDocumentNotFoundError, SyncDocumentSourceError
 from services.knowledge.entities.indexing_estimate import NewSourcesEstimateCommand, NotionEstimateSource
@@ -133,6 +136,52 @@ class NotionIntegrateInfoListResponse(ResponseModel):
     notion_info: list[NotionIntegrateWorkspaceResponse]
 
 
+class DataSourceSnowindListQuery(BaseModel):
+    dataset_id: str | None = Field(default=None, description="Dataset ID")
+    credential_id: str = Field(..., description="Credential ID", min_length=1)
+
+    @field_validator("dataset_id", mode="before")
+    @classmethod
+    def empty_dataset_id_to_none(cls, value: str | None) -> str | None:
+        return None if value == "" else value
+
+
+class DataSourceSnowindPreviewQuery(BaseModel):
+    credential_id: str = Field(..., description="Credential ID", min_length=1)
+    page_type: SnowindPageType = Field(..., description="SnoWind page type")
+
+
+class SnowindPreviewResponse(ResponseModel):
+    content: str
+    page_type: str
+    title: str
+    file_name: str | None = None
+    mime_type: str | None = None
+    file_size: int | None = None
+
+
+class SnowindIntegratePageResponse(ResponseModel):
+    page_name: str
+    page_id: str
+    parent_id: str | None
+    space_id: str
+    page_type: SnowindPageType = Field(alias="type")
+    has_children: bool
+    selectable: bool
+    is_bound: bool
+    updated_at: str | None = None
+
+
+class SnowindIntegrateSpaceResponse(ResponseModel):
+    space_id: str
+    space_name: str
+    pages: list[SnowindIntegratePageResponse]
+
+
+class SnowindIntegrateInfoListResponse(ResponseModel):
+    snowind_info: list[SnowindIntegrateSpaceResponse]
+
+
 register_schema_models(console_ns, NotionEstimatePayload)
 register_response_schema_models(
     console_ns,
@@ -141,6 +190,8 @@ register_response_schema_models(
     NotionIntegrateInfoListResponse,
     SimpleResultResponse,
     TextContentResponse,
+    SnowindIntegrateInfoListResponse,
+    SnowindPreviewResponse,
 )
 
 
@@ -326,6 +377,135 @@ class DataSourceNotionDatasetSyncApi(Resource):
 
 @console_ns.route("/datasets/<uuid:dataset_id>/documents/<uuid:document_id>/notion/sync")
 class DataSourceNotionDocumentSyncApi(Resource):
+    @error_responses(DatasetAccessDeniedRequestError)
+    @console_ns.response(200, "Success", console_ns.models[SimpleResultResponse.__name__])
+    @console_account_admission(
+        rbac_checks=(RBACCheck(RBACPermission.DATASET_EDIT, DatasetId()),),
+    )
+    def get(
+        self,
+        request_context: RequestContext,
+        dataset_id: UUID,
+        document_id: UUID,
+    ) -> tuple[dict[str, object], int]:
+        try:
+            application_services().knowledge.document_sync.sync_document(
+                request_context,
+                str(dataset_id),
+                str(document_id),
+            )
+        except (DatasetNotFoundError, DatasetAccessDeniedError) as error:
+            _raise_dataset_access_error(error)
+        except SyncDocumentNotFoundError as error:
+            raise NotFoundError(description="Document not found.") from error
+        except SyncDocumentSourceError as error:
+            raise InvalidArgumentError(description=str(error)) from error
+        return dump_response(SimpleResultResponse, {"result": "success"}), 200
+
+
+@console_ns.route("/snowind/pre-import/pages")
+class DataSourceSnowindListApi(Resource):
+    @error_responses(DatasetAccessDeniedRequestError)
+    @console_ns.doc(params=query_params_from_model(DataSourceSnowindListQuery))
+    @console_ns.response(200, "Success", console_ns.models[SnowindIntegrateInfoListResponse.__name__])
+    @console_account_admission()
+    @model_validate(DataSourceSnowindListQuery)
+    def get(
+        self,
+        req_data: DataSourceSnowindListQuery,
+        request_context: RequestContext,
+    ) -> tuple[dict[str, object], int]:
+        try:
+            result = application_services().data_sources.snowind_imports.list_pages(
+                request_context,
+                credential_id=req_data.credential_id,
+                dataset_id=req_data.dataset_id,
+            )
+        except SnowindCredentialUnavailableError as error:
+            raise NotFoundError(description="Credential not found.") from error
+        except (DatasetNotFoundError, DatasetAccessDeniedError) as error:
+            _raise_dataset_access_error(error)
+        except DatasetIsNotSnowindSourceError as error:
+            raise InvalidArgumentError(description="Dataset is not snowind type.") from error
+        return dump_response(
+            SnowindIntegrateInfoListResponse,
+            {
+                "snowind_info": [
+                    {
+                        "space_id": space.space_id,
+                        "space_name": space.space_name,
+                        "pages": [
+                            {
+                                "page_name": page.page_name,
+                                "page_id": page.page_id,
+                                "parent_id": page.parent_id,
+                                "space_id": page.space_id,
+                                "type": page.page_type,
+                                "has_children": page.has_children,
+                                "selectable": page.selectable,
+                                "is_bound": page.is_bound,
+                                "updated_at": page.updated_at,
+                            }
+                            for page in space.pages
+                        ],
+                    }
+                    for space in result.spaces
+                ]
+            },
+        ), 200
+
+
+@console_ns.route("/snowind/pages/<uuid:page_id>/preview")
+class DataSourceSnowindPreviewApi(Resource):
+    @console_ns.doc(params=query_params_from_model(DataSourceSnowindPreviewQuery))
+    @console_ns.response(200, "Success", console_ns.models[SnowindPreviewResponse.__name__])
+    @console_account_admission()
+    @model_validate(DataSourceSnowindPreviewQuery)
+    def get(
+        self,
+        req_data: DataSourceSnowindPreviewQuery,
+        request_context: RequestContext,
+        page_id: UUID,
+    ) -> tuple[dict[str, object], int]:
+        try:
+            preview = application_services().data_sources.snowind_imports.preview_page(
+                request_context,
+                credential_id=req_data.credential_id,
+                page_id=str(page_id),
+                page_type=req_data.page_type,
+            )
+        except SnowindCredentialUnavailableError as error:
+            raise NotFoundError(description="Credential not found.") from error
+        return dump_response(
+            SnowindPreviewResponse,
+            {
+                "content": preview.content,
+                "page_type": preview.page_type.value,
+                "title": preview.title,
+                "file_name": preview.file_name,
+                "mime_type": preview.mime_type,
+                "file_size": preview.file_size,
+            },
+        ), 200
+
+
+@console_ns.route("/datasets/<uuid:dataset_id>/snowind/sync")
+class DataSourceSnowindDatasetSyncApi(Resource):
+    @error_responses(DatasetAccessDeniedRequestError)
+    @console_ns.response(200, "Success", console_ns.models[SimpleResultResponse.__name__])
+    @console_account_admission(
+        rbac_checks=(RBACCheck(RBACPermission.DATASET_EDIT, DatasetId()),),
+    )
+    def get(self, request_context: RequestContext, dataset_id: UUID) -> tuple[dict[str, object], int]:
+        try:
+            application_services().knowledge.document_sync.sync_snowind_dataset(request_context, str(dataset_id))
+        except (DatasetNotFoundError, DatasetAccessDeniedError) as error:
+            _raise_dataset_access_error(error)
+        return dump_response(SimpleResultResponse, {"result": "success"}), 200
+
+
+@console_ns.route("/datasets/<uuid:dataset_id>/documents/<uuid:document_id>/snowind/sync")
+class DataSourceSnowindDocumentSyncApi(Resource):
     @error_responses(DatasetAccessDeniedRequestError)
     @console_ns.response(200, "Success", console_ns.models[SimpleResultResponse.__name__])
     @console_account_admission(

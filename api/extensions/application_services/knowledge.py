@@ -39,6 +39,7 @@ from services.knowledge.indexing.adapters.sources import (
     CompositeStoredSourceResolver,
     FileSourceAdapter,
     NotionSourceResolver,
+    SnowindSourceResolver,
     WebsiteSourceAdapter,
 )
 from services.knowledge.indexing.estimate import IndexingEstimateApplicationService
@@ -102,11 +103,14 @@ def build_knowledge_services(
 ) -> KnowledgeServices:
     """Build the dataset-controller knowledge use cases."""
 
+    from extensions.application_services.data_sources import build_snowind_credential_gateway
+
     uploads = SQLAlchemyKnowledgeUploadRepository(session_factory=database_client)
     notion_sources = NotionSourceResolver(
         actor_credentials=actor_credentials,
         stored_credentials=stored_credentials,
     )
+    snowind_sources = SnowindSourceResolver(credentials=build_snowind_credential_gateway(database_client=database_client))
     file_sources = FileSourceAdapter(uploads=uploads)
     website_sources = WebsiteSourceAdapter()
     stored_sources = CompositeStoredSourceResolver(
@@ -114,6 +118,7 @@ def build_knowledge_services(
             DatasourceType.FILE.value: file_sources,
             DatasourceType.NOTION.value: notion_sources,
             DatasourceType.WEBSITE.value: website_sources,
+            DatasourceType.SNOWIND.value: snowind_sources,
         }
     )
     segments = SQLAlchemySegmentRepository(session_factory=database_client)

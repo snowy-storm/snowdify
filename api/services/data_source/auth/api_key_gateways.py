@@ -38,6 +38,10 @@ def _get_provider_validator_factory(provider: str) -> _ProviderApiKeyAuthValidat
             from services.data_source.auth.jina.jina import JinaAuth
 
             return JinaAuth
+        case "snowind":
+            from services.data_source.snowind.auth import SnowindAuth
+
+            return SnowindAuth
         case _:
             raise UnsupportedDataSourceApiKeyAuthProviderError(provider)
 

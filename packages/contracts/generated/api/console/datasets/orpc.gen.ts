@@ -894,6 +894,26 @@ export const notion = {
   sync,
 }
 
+export const get18b = oc
+  .route({
+    inputStructure: 'detailed',
+    method: 'GET',
+    operationId: 'getDatasetsByDatasetIdDocumentsByDocumentIdSnowindSync',
+    path: '/datasets/{dataset_id}/documents/{document_id}/snowind/sync',
+    tags: ['console'],
+  })
+  .input(z.object({ params: zGetDatasetsByDatasetIdDocumentsByDocumentIdNotionSyncPath }))
+  .output(zGetDatasetsByDatasetIdDocumentsByDocumentIdNotionSyncResponse)
+  .errors({ dataset_access_denied: { status: 403, data: zDatasetAccessDeniedError } })
+
+export const syncSnowindDoc = {
+  get: get18b,
+}
+
+export const snowindDoc = {
+  sync: syncSnowindDoc,
+}
+
 export const get19 = oc
   .route({
     inputStructure: 'detailed',
@@ -1347,6 +1367,7 @@ export const byDocumentId = {
   indexingStatus: indexingStatus2,
   metadata: metadata3,
   notion,
+  snowind: snowindDoc,
   pipelineExecutionLog,
   processing,
   rename,
@@ -1695,6 +1716,26 @@ export const notion2 = {
   sync: sync2,
 }
 
+export const get31b = oc
+  .route({
+    inputStructure: 'detailed',
+    method: 'GET',
+    operationId: 'getDatasetsByDatasetIdSnowindSync',
+    path: '/datasets/{dataset_id}/snowind/sync',
+    tags: ['console'],
+  })
+  .input(z.object({ params: zGetDatasetsByDatasetIdNotionSyncPath }))
+  .output(zGetDatasetsByDatasetIdNotionSyncResponse)
+  .errors({ dataset_access_denied: { status: 403, data: zDatasetAccessDeniedError } })
+
+export const sync2b = {
+  get: get31b,
+}
+
+export const snowind2 = {
+  sync: sync2b,
+}
+
 /**
  * Get dataset permission user list
  */
@@ -1858,6 +1899,7 @@ export const byDatasetId = {
   knowledgeFsUpgrades,
   metadata: metadata4,
   notion: notion2,
+  snowind: snowind2,
   permissionPartUsers,
   queries,
   relatedApps,

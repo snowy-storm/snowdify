@@ -24,7 +24,10 @@ from core.rag.embedding.token_counter import calculate_segment_token_counts
 from core.rag.index_processor.constant.index_type import IndexStructureType, IndexTechniqueType
 from core.rag.index_processor.index_processor import IndexProcessorFactory
 from core.rag.models.document import Document
-from extensions.application_services.data_sources import build_data_source_credentials
+from extensions.application_services.data_sources import (
+    build_data_source_credentials,
+    build_snowind_credential_gateway,
+)
 from extensions.ext_redis import redis_client
 from extensions.otel import propagate_context
 from graphon.model_runtime.entities.model_entities import ModelType
@@ -38,6 +41,7 @@ from services.knowledge.indexing.adapters.sources import (
     CompositeStoredSourceResolver,
     FileSourceAdapter,
     NotionSourceResolver,
+    SnowindSourceResolver,
     WebsiteSourceAdapter,
 )
 from services.knowledge.indexing.errors import DocumentIsPausedError
@@ -268,6 +272,9 @@ def build_document_indexing_service(
                 actor_credentials=credentials.actor, stored_credentials=credentials.stored
             ),
             DataSourceType.WEBSITE_CRAWL: WebsiteSourceAdapter(),
+            DataSourceType.SNOWIND_IMPORT: SnowindSourceResolver(
+                credentials=build_snowind_credential_gateway(database_client=session_factory)
+            ),
         }
     )
     return DocumentIndexingService(

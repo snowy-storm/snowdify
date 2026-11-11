@@ -19,6 +19,8 @@ class DocumentSyncReader(Protocol):
 
     def list_active_notion_refs(self, dataset_ref: DatasetRef) -> tuple[DocumentRef, ...]: ...
 
+    def list_active_snowind_refs(self, dataset_ref: DatasetRef) -> tuple[DocumentRef, ...]: ...
+
 
 class DocumentSyncDispatcher(Protocol):
     def dispatch(self, *, dataset_id: str, document_id: str) -> None: ...
@@ -35,7 +37,7 @@ class SyncDocumentNotFoundError(DocumentSyncError):
 
 class SyncDocumentSourceError(DocumentSyncError):
     def __init__(self) -> None:
-        super().__init__("Document is not notion type")
+        super().__init__("Document is not a syncable import type")
 
 
 class DocumentSyncApplicationService:
@@ -60,12 +62,20 @@ class DocumentSyncApplicationService:
             self._dispatcher.dispatch(dataset_id=dataset_ref.dataset_id, document_id=document_ref.document_id)
         return len(document_refs)
 
+    def sync_snowind_dataset(self, context: RequestContext, dataset_id: str) -> int:
+        dataset = self._dataset_access.require_accessible(context, dataset_id)
+        dataset_ref = DatasetRef(dataset.workspace_id, dataset.id)
+        document_refs = self._documents.list_active_snowind_refs(dataset_ref)
+        for document_ref in document_refs:
+            self._dispatcher.dispatch(dataset_id=dataset_ref.dataset_id, document_id=document_ref.document_id)
+        return len(document_refs)
+
     def sync_document(self, context: RequestContext, dataset_id: str, document_id: str) -> None:
         dataset = self._dataset_access.require_accessible(context, dataset_id)
         document_ref = DatasetRef(dataset.workspace_id, dataset.id).document(document_id)
         document = self._documents.get_sync_document(document_ref)
         if document is None:
             raise SyncDocumentNotFoundError()
-        if document.data_source_type != "notion_import":
+        if document.data_source_type not in {"notion_import", "snowind_import"}:
             raise SyncDocumentSourceError()
         self._dispatcher.dispatch(dataset_id=dataset.id, document_id=document.id)

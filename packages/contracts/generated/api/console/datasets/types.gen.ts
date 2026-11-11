@@ -44,6 +44,7 @@ export type DatasetDetailWithPartialMembersResponse = {
     | 'notion_import'
     | 'online_document'
     | 'online_drive'
+    | 'snowind_import'
     | 'upload_file'
     | 'website_crawl'
     | null
@@ -141,6 +142,7 @@ export type DatasetDetailResponse = {
     | 'notion_import'
     | 'online_document'
     | 'online_drive'
+    | 'snowind_import'
     | 'upload_file'
     | 'website_crawl'
     | null
@@ -734,6 +736,7 @@ export type DatasetListItemResponse = {
     | 'notion_import'
     | 'online_document'
     | 'online_drive'
+    | 'snowind_import'
     | 'upload_file'
     | 'website_crawl'
     | null
@@ -1137,9 +1140,10 @@ export type DatasetWeightedScoreResponse = {
 }
 
 export type InfoList = {
-  data_source_type: 'notion_import' | 'upload_file' | 'website_crawl'
+  data_source_type: 'notion_import' | 'snowind_import' | 'upload_file' | 'website_crawl'
   file_info_list?: KnowledgeFileInfo | null
   notion_info_list?: Array<NotionInfo> | null
+  snowind_info_list?: Array<SnowindInfo> | null
   website_info_list?: WebsiteInfo | null
 }
 
@@ -1325,6 +1329,18 @@ export type NotionInfo = {
   credential_id: string
   pages: Array<NotionPage>
   workspace_id: string
+}
+
+export type SnowindPage = {
+  page_id: string
+  page_name: string
+  space_id: string
+  type: string
+}
+
+export type SnowindInfo = {
+  credential_id: string
+  pages: Array<SnowindPage>
 }
 
 export type WebsiteInfo = {

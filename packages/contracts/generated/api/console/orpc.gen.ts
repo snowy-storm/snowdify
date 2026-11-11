@@ -48,6 +48,7 @@ export const contractLoaders = {
   notification: () =>
     import('./notification/orpc.gen.ts').then(({ notification }) => ({ notification })),
   notion: () => import('./notion/orpc.gen.ts').then(({ notion }) => ({ notion })),
+  snowind: () => import('./snowind/orpc.gen.ts').then(({ snowind }) => ({ snowind })),
   oauth: () => import('./oauth/orpc.gen.ts').then(({ oauth }) => ({ oauth })),
   onboarding: () => import('./onboarding/orpc.gen.ts').then(({ onboarding }) => ({ onboarding })),
   ping: () => import('./ping/orpc.gen.ts').then(({ ping }) => ({ ping })),

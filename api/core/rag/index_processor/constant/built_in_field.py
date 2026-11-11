@@ -13,6 +13,7 @@ class MetadataDataSource(StrEnum):
     upload_file = "file_upload"
     website_crawl = "website"
     notion_import = "notion"
+    snowind_import = "snowind"
     local_file = "file_upload"
     online_document = "online_document"
     online_drive = "online_drive"

@@ -26,7 +26,13 @@ MetadataValueType = Literal["string", "number", "time"]
 # import models.
 DatasetPermission = Literal["only_me", "all_team_members", "partial_members"]
 DatasetDataSourceType = Literal[
-    "upload_file", "notion_import", "website_crawl", "local_file", "online_document", "online_drive"
+    "upload_file",
+    "notion_import",
+    "website_crawl",
+    "snowind_import",
+    "local_file",
+    "online_document",
+    "online_drive",
 ]
 DatasetRuntimeMode = Literal["general", "rag_pipeline"]
 

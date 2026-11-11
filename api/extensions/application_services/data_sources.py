@@ -37,6 +37,8 @@ from services.data_source.notion_import_application_service import NotionImportA
 from services.data_source.notion_oauth_gateway import NotionDataSourceGateway
 from services.data_source.oauth_service import DataSourceOAuthService, InvalidDataSourceOAuthProviderError
 from services.data_source.provider_service import DatasourceProviderService
+from services.data_source.snowind.application_service import SnowindImportApplicationService
+from services.data_source.snowind.credentials import SnowindCredentialGateway
 from services.data_source.website_service import WebsiteService
 from services.knowledge.dataset_access import DatasetAccessService
 
@@ -48,6 +50,7 @@ class DataSourceServices:
     oauth: Mapping[str, DataSourceOAuthService]
     bindings: DataSourceBindingApplicationService
     notion_imports: NotionImportApplicationService
+    snowind_imports: SnowindImportApplicationService
 
     def resolve_oauth(self, provider: str) -> DataSourceOAuthService:
         service = self.oauth.get(provider)
@@ -130,6 +133,18 @@ def build_data_source_services(
                 credentials=actor_credentials, runtime_loader=DatasourceManager.get_datasource_runtime
             ),
         ),
+        snowind_imports=SnowindImportApplicationService(
+            dataset_access=dataset_access,
+            datasets=datasets,
+            documents=documents,
+            credentials=build_snowind_credential_gateway(database_client=database_client),
+        ),
+    )
+
+
+def build_snowind_credential_gateway(*, database_client: sessionmaker[Session]) -> SnowindCredentialGateway:
+    return SnowindCredentialGateway(
+        bindings=SQLAlchemyDataSourceApiKeyAuthBindingRepository(session_factory=database_client),
     )
 
 

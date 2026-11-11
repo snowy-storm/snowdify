@@ -20,16 +20,19 @@ import {
   useSuspenseQuery,
 } from '@tanstack/react-query'
 import { useAtomValue } from 'jotai'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LoadingPlaceholder } from '@/app/components/base/loading-placeholder'
 import { toCreationDataSourceType } from '@/app/components/datasets/dataset-fields'
+import SnowindImportDialog from '@/app/components/datasets/create/snowind/import-dialog'
+import { getSnowindInfo } from '@/app/components/datasets/create/step-two/creation-params'
+import { toast } from '@/app/notifications'
 import { useDatasetDetailContextWithSelector } from '@/context/dataset-detail'
 import { workspacePermissionKeysAtom } from '@/context/permission-state'
 import { userProfileQueryOptions } from '@/features/account-profile/client'
 import { DataSourceType } from '@/models/datasets'
 import { useRouter } from '@/next/navigation'
-import { consoleQuery } from '@/service/console'
+import { consoleClient, consoleQuery } from '@/service/console'
 import { getAdjacentFocusTargets } from '@/utils/get-adjacent-focus-targets'
 import { getDatasetACLCapabilities } from '@/utils/permission'
 import useEditDocumentMetadata from '../metadata/hooks/use-edit-dataset-metadata'
@@ -176,6 +179,34 @@ const Documents: FC<IDocumentsProps> = ({ datasetId }) => {
   })
 
   // Route to document creation page
+  const [snowindAppendOpen, setSnowindAppendOpen] = useState(false)
+  const { data: apiKeyAuthSources } = useQuery(consoleQuery.apiKeyAuth.dataSource.get.queryOptions())
+  const snowindCredentialId = useMemo(
+    () =>
+      (apiKeyAuthSources?.sources ?? []).find((item) => item.provider === 'snowind' && !item.disabled)
+        ?.id ?? '',
+    [apiKeyAuthSources?.sources],
+  )
+  const invalidateDocuments = useCallback(() => {
+    void queryClient.invalidateQueries({
+      queryKey: consoleQuery.datasets.byDatasetId.documents.get.key({
+        params: { dataset_id: datasetId },
+      }),
+    })
+  }, [datasetId, queryClient])
+
+  const handleSyncSnowind = useCallback(async () => {
+    try {
+      await consoleClient.datasets.byDatasetId.snowind.sync.get({
+        params: { dataset_id: datasetId },
+      })
+      toast.success(t(($) => $['api.success'], { ns: 'common' }))
+      invalidateDocuments()
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : t(($) => $.error, { ns: 'common' }))
+    }
+  }, [datasetId, invalidateDocuments, t])
+
   const routeToDocCreate = useCallback(() => {
     if (!datasetACLCapabilities.canUse) return
     if (dataset?.runtime_mode === 'rag_pipeline') {
@@ -262,7 +293,53 @@ const Documents: FC<IDocumentsProps> = ({ datasetId }) => {
         onDeleteMetaData={handleDeleteMetaData}
         onBuiltInEnabledChange={setBuiltInEnabled}
         onAddDocument={routeToDocCreate}
+        onAppendSnowind={
+          dataset?.data_source_type === DataSourceType.SNOWIND
+            ? () => setSnowindAppendOpen(true)
+            : undefined
+        }
+        onSyncSnowind={
+          dataset?.data_source_type === DataSourceType.SNOWIND ? () => void handleSyncSnowind() : undefined
+        }
       />
+      {dataset?.data_source_type === DataSourceType.SNOWIND && snowindCredentialId && (
+        <SnowindImportDialog
+          open={snowindAppendOpen}
+          onOpenChange={setSnowindAppendOpen}
+          credentialId={snowindCredentialId}
+          datasetId={datasetId}
+          mode="append"
+          onConfirm={(pages) => {
+            void consoleClient.datasets.byDatasetId.documents
+              .post({
+                params: { dataset_id: datasetId },
+                body: {
+                  data_source: {
+                    info_list: {
+                      data_source_type: DataSourceType.SNOWIND,
+                      snowind_info_list: getSnowindInfo(pages, snowindCredentialId),
+                    },
+                  },
+                  indexing_technique: dataset.indexing_technique ?? 'high_quality',
+                  process_rule: {
+                    mode: 'automatic',
+                  },
+                  doc_form: dataset.doc_form ?? 'text_model',
+                  doc_language: 'English',
+                },
+              })
+              .then(() => {
+                toast.success(t(($) => $['api.success'], { ns: 'common' }))
+                invalidateDocuments()
+              })
+              .catch((error: unknown) => {
+                toast.error(
+                  error instanceof Error ? error.message : t(($) => $.error, { ns: 'common' }),
+                )
+              })
+          }}
+        />
+      )}
       <div
         ref={listRef}
         tabIndex={-1}

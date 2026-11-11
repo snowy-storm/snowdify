@@ -1380,6 +1380,7 @@ export const zDatasetDetailWithPartialMembersResponse = z.object({
       'notion_import',
       'online_document',
       'online_drive',
+      'snowind_import',
       'upload_file',
       'website_crawl',
     ])
@@ -1434,6 +1435,7 @@ export const zDatasetDetailResponse = z.object({
       'notion_import',
       'online_document',
       'online_drive',
+      'snowind_import',
       'upload_file',
       'website_crawl',
     ])
@@ -1487,6 +1489,7 @@ export const zDatasetListItemResponse = z.object({
       'notion_import',
       'online_document',
       'online_drive',
+      'snowind_import',
       'upload_file',
       'website_crawl',
     ])
@@ -1978,12 +1981,31 @@ export const zNotionInfo = z.object({
 })
 
 /**
+ * SnowindPage
+ */
+export const zSnowindPage = z.object({
+  page_id: z.string(),
+  page_name: z.string(),
+  space_id: z.string(),
+  type: z.string(),
+})
+
+/**
+ * SnowindInfo
+ */
+export const zSnowindInfo = z.object({
+  credential_id: z.string(),
+  pages: z.array(zSnowindPage),
+})
+
+/**
  * InfoList
  */
 export const zInfoList = z.object({
-  data_source_type: z.enum(['notion_import', 'upload_file', 'website_crawl']),
+  data_source_type: z.enum(['notion_import', 'snowind_import', 'upload_file', 'website_crawl']),
   file_info_list: zKnowledgeFileInfo.nullish(),
   notion_info_list: z.array(zNotionInfo).nullish(),
+  snowind_info_list: z.array(zSnowindInfo).nullish(),
   website_info_list: zWebsiteInfo.nullish(),
 })
 

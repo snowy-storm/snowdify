@@ -3,6 +3,7 @@
 import type { DatasetAndDocumentResponse } from '@dify/contracts/api/console/datasets/types.gen'
 import type { NotionPage } from '@/models/common'
 import type { CrawlOptions, CrawlResultItem, FileItem } from '@/models/datasets'
+import type { SnowindPage } from '@/models/snowind'
 import type { RETRIEVE_METHOD } from '@/types/app'
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query'
 import { produce } from 'immer'
@@ -79,6 +80,8 @@ const DatasetUpdateForm = ({ datasetId }: DatasetUpdateFormProps) => {
   const [result, setResult] = useState<DatasetAndDocumentResponse | undefined>()
   const [notionPages, setNotionPages] = useState<NotionPage[]>([])
   const [notionCredentialId, setNotionCredentialId] = useState<string>('')
+  const [snowindPages, setSnowindPages] = useState<SnowindPage[]>([])
+  const [snowindCredentialId, setSnowindCredentialId] = useState<string>('')
   const [websitePages, setWebsitePages] = useState<CrawlResultItem[]>([])
   const [crawlOptions, setCrawlOptions] = useState<CrawlOptions>(DEFAULT_CRAWL_OPTIONS)
   const [websiteCrawlProvider, setWebsiteCrawlProvider] = useState<DataSourceProvider>(
@@ -98,6 +101,14 @@ const DatasetUpdateForm = ({ datasetId }: DatasetUpdateFormProps) => {
 
   const updateNotionCredentialId = useCallback((credentialId: string) => {
     setNotionCredentialId(credentialId)
+  }, [])
+
+  const updateSnowindPages = useCallback((value: SnowindPage[]) => {
+    setSnowindPages(value)
+  }, [])
+
+  const updateSnowindCredentialId = useCallback((credentialId: string) => {
+    setSnowindCredentialId(credentialId)
   }, [])
 
   const updateFileList = useCallback((preparedFiles: FileItem[]) => {
@@ -175,6 +186,10 @@ const DatasetUpdateForm = ({ datasetId }: DatasetUpdateFormProps) => {
                 notionCredentialId={notionCredentialId}
                 updateNotionPages={updateNotionPages}
                 updateNotionCredentialId={updateNotionCredentialId}
+                snowindPages={snowindPages}
+                snowindCredentialId={snowindCredentialId}
+                updateSnowindPages={updateSnowindPages}
+                updateSnowindCredentialId={updateSnowindCredentialId}
                 onStepChange={nextStep}
                 websitePages={websitePages}
                 updateWebsitePages={setWebsitePages}
@@ -194,6 +209,8 @@ const DatasetUpdateForm = ({ datasetId }: DatasetUpdateFormProps) => {
                 files={fileList.map((file) => file.file)}
                 notionPages={notionPages}
                 notionCredentialId={notionCredentialId}
+                snowindPages={snowindPages}
+                snowindCredentialId={snowindCredentialId}
                 websitePages={websitePages}
                 websiteCrawlProvider={websiteCrawlProvider}
                 websiteCrawlJobId={websiteCrawlJobId}

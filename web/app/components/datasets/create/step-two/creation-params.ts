@@ -1,6 +1,7 @@
 import type {
   IndexingEstimatePayload,
   NotionInfo,
+  SnowindInfo,
 } from '@dify/contracts/api/console/datasets/types.gen'
 import type { IndexingType } from './hooks/use-indexing-config'
 import type { StepTwoFile, StepTwoNotionPage } from './types'
@@ -12,6 +13,7 @@ import type {
   DataSourceType,
   ProcessRule,
 } from '@/models/datasets'
+import type { SnowindPage } from '@/models/snowind'
 import { groupBy } from 'es-toolkit/compat'
 
 export const getNotionInfo = (
@@ -56,6 +58,23 @@ export const getWebsiteInfo = (opts: {
     urls: websitePages.map((page) => page.source_url),
     only_main_content: crawlOptions?.only_main_content,
   }
+}
+
+export const getSnowindInfo = (
+  snowindPages: SnowindPage[],
+  credentialId: string,
+): SnowindInfo[] => {
+  return [
+    {
+      credential_id: credentialId,
+      pages: snowindPages.map((page) => ({
+        page_id: page.page_id,
+        page_name: page.page_name,
+        space_id: page.space_id,
+        type: page.type,
+      })),
+    },
+  ]
 }
 
 type GetFileIndexingEstimateParamsOptionBase = {

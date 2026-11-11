@@ -8,6 +8,7 @@ export const DataSourceType = {
   FILE: 'upload_file',
   NOTION: 'notion_import',
   WEB: 'website_crawl',
+  SNOWIND: 'snowind_import',
 } as const
 
 export type DataSourceType = (typeof DataSourceType)[keyof typeof DataSourceType]
@@ -217,6 +218,15 @@ type DataSource = {
   info_list: {
     data_source_type: DataSourceType
     notion_info_list?: NotionInfo[]
+    snowind_info_list?: Array<{
+      credential_id: string
+      pages: Array<{
+        page_id: string
+        page_name: string
+        space_id: string
+        type: string
+      }>
+    }>
     file_info_list?: {
       file_ids: string[]
     }

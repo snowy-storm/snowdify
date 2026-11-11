@@ -15,6 +15,7 @@ import { useInstalledPluginList, useInvalidateInstalledPluginList } from '@/serv
 import { UpdateSettingDialog } from '../update-setting-dialog'
 import Card from './card'
 import InstallFromMarketplace from './install-from-marketplace'
+import SnowindCard from './snowind-card'
 
 type DataSourcePageProps = {
   layout?: (parts: { body: ReactNode; toolbar: ReactNode }) => ReactNode
@@ -156,6 +157,9 @@ const DataSourcePage = ({ layout, onOpenMarketplace, stickyToolbar }: DataSource
           </div>
         </div>
       )}
+      <div className="mb-2">
+        <SnowindCard />
+      </div>
       {!isDataSourceListLoading && !!filteredDataSources.length && (
         <div className="space-y-2">
           {filteredDataSources.map((item, index) => {

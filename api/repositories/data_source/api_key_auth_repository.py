@@ -85,3 +85,16 @@ class SQLAlchemyDataSourceApiKeyAuthBindingRepository(DataSourceApiKeyAuthBindin
             binding = session.scalar(stmt)
             if binding is not None:
                 session.delete(binding)
+
+    def get_credentials_json(self, *, workspace_id: str, binding_id: str) -> str | None:
+        stmt = select(DataSourceApiKeyAuthBinding).where(
+            DataSourceApiKeyAuthBinding.tenant_id == workspace_id,
+            DataSourceApiKeyAuthBinding.id == binding_id,
+            DataSourceApiKeyAuthBinding.provider == "snowind",
+            DataSourceApiKeyAuthBinding.disabled.is_(False),
+        )
+        with self._session_factory() as session:
+            binding = session.scalar(stmt)
+            if binding is None:
+                return None
+            return binding.credentials

@@ -8,6 +8,7 @@ from core.rag.extractor.entity.datasource_type import DatasourceType
 from core.rag.extractor.entity.extract_setting import (
     ExtractSetting,
     NotionInfo,
+    SnowindInfo,
     StoredDocumentExtractionInput,
     UploadFileExtractionInput,
     WebsiteInfo,
@@ -19,6 +20,11 @@ from services.data_source.credential_gateway import (
     resolve_stored_notion_access_token,
 )
 from services.data_source.entities.notion_import import NotionPageType
+from services.data_source.entities.snowind_import import SnowindPageType
+from services.data_source.snowind.credentials import (
+    SnowindCredentialGateway,
+    SnowindCredentialUnavailableError,
+)
 from services.knowledge.indexing.errors import (
     IndexingInputSourceError,
     SourceCredentialUnavailableError,
@@ -231,6 +237,34 @@ class NotionSourceResolver:
         raise SourceCredentialUnavailableError("Notion credential is unavailable")
 
 
+class SnowindSourceResolver:
+    """Resolve stored SnoWind extraction inputs."""
+
+    def __init__(self, *, credentials: SnowindCredentialGateway) -> None:
+        self._credentials = credentials
+
+    def resolve(self, source: StoredSource) -> ExtractSetting:
+        info = _required_info(source, "no snowind import info found")
+        document_ref = source.document_ref
+        credential_id = _required_string(info, "credential_id")
+        try:
+            self._credentials.resolve(workspace_id=document_ref.dataset.tenant_id, credential_id=credential_id)
+        except SnowindCredentialUnavailableError as error:
+            raise SourceCredentialUnavailableError("SnoWind credential is unavailable") from error
+        page_type = _snowind_page_type(info)
+        return ExtractSetting(
+            datasource_type=DatasourceType.SNOWIND,
+            snowind_info=SnowindInfo(
+                credential_id=credential_id,
+                snowind_space_id=_required_string(info, "snowind_space_id"),
+                snowind_page_id=_required_string(info, "snowind_page_id"),
+                snowind_page_type=page_type.value,
+                tenant_id=document_ref.dataset.tenant_id,
+            ),
+            document_model=source.document_model,
+        )
+
+
 class CompositeStoredSourceResolver:
     """Route persisted sources to datasource-specific adapters."""
 
@@ -245,14 +279,17 @@ class CompositeStoredSourceResolver:
 
     def resolve_for_indexing(self, source: StoredSource) -> ExtractSetting:
         setting = self.resolve(source)
+        ref = source.document_ref
+        document_input = StoredDocumentExtractionInput(
+            id=ref.document_id,
+            tenant_id=ref.dataset.tenant_id,
+            dataset_id=ref.dataset.dataset_id,
+            data_source_info_dict=dict(source.source_info) if source.source_info is not None else None,
+        )
         if setting.notion_info is not None:
-            ref = source.document_ref
-            setting.notion_info.document = StoredDocumentExtractionInput(
-                id=ref.document_id,
-                tenant_id=ref.dataset.tenant_id,
-                dataset_id=ref.dataset.dataset_id,
-                data_source_info_dict=dict(source.source_info) if source.source_info is not None else None,
-            )
+            setting.notion_info.document = document_input
+        if setting.snowind_info is not None:
+            setting.snowind_info.document = document_input
         return setting
 
 
@@ -278,5 +315,13 @@ def _notion_page_type(info: Mapping[str, object]) -> NotionPageType:
     value = _required_string(info, "type")
     try:
         return NotionPageType(value)
+    except ValueError as error:
+        raise IndexingInputSourceError("invalid data source field: type") from error
+
+
+def _snowind_page_type(info: Mapping[str, object]) -> SnowindPageType:
+    value = _required_string(info, "type")
+    try:
+        return SnowindPageType(value)
     except ValueError as error:
         raise IndexingInputSourceError("invalid data source field: type") from error

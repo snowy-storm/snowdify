@@ -77,6 +77,9 @@ const Operations = ({
   const { mutateAsync: syncNotionDocument } = useMutation(
     documents.byDocumentId.notion.sync.get.mutationOptions({ context: { silent: true } }),
   )
+  const { mutateAsync: syncSnowindDocument } = useMutation(
+    documents.byDocumentId.snowind.sync.get.mutationOptions({ context: { silent: true } }),
+  )
   const { mutateAsync: syncWebsiteDocument } = useMutation(
     documents.byDocumentId.websiteSync.get.mutationOptions({ context: { silent: true } }),
   )
@@ -98,7 +101,9 @@ const Operations = ({
   const canShowSyncAction =
     canEdit &&
     !archived &&
-    (data_source_type === DataSourceType.NOTION || data_source_type === DataSourceType.WEB)
+    (data_source_type === DataSourceType.NOTION ||
+      data_source_type === DataSourceType.WEB ||
+      data_source_type === DataSourceType.SNOWIND)
   const canShowPauseAction = canEdit && !archived && display_status?.toLowerCase() === 'indexing'
   const canShowResumeAction = canEdit && !archived && display_status?.toLowerCase() === 'paused'
   const canShowArchiveAction = canEdit && !archived
@@ -130,9 +135,11 @@ const Operations = ({
               query: { document_id: [id] },
             })
           case 'sync':
-            return data_source_type === 'notion_import'
-              ? syncNotionDocument({ params: documentParams })
-              : syncWebsiteDocument({ params: documentParams })
+            if (data_source_type === 'notion_import')
+              return syncNotionDocument({ params: documentParams })
+            if (data_source_type === 'snowind_import')
+              return syncSnowindDocument({ params: documentParams })
+            return syncWebsiteDocument({ params: documentParams })
           case 'summary':
             return generateSummary({
               params: { dataset_id: datasetId },
@@ -167,6 +174,7 @@ const Operations = ({
       pauseDocument,
       resumeDocument,
       syncNotionDocument,
+      syncSnowindDocument,
       syncWebsiteDocument,
       t,
     ],

@@ -5,6 +5,7 @@ import type {
 import type { IndexingType } from './hooks'
 import type { DataSourceProvider, NotionPage } from '@/models/common'
 import type { CrawlOptions, CrawlResultItem, CustomFile, DataSourceType } from '@/models/datasets'
+import type { SnowindPage } from '@/models/snowind'
 import type { RETRIEVE_METHOD } from '@/types/app'
 
 /** The fields step two reads from a file to index; uploads and stored documents both provide them. */
@@ -28,6 +29,8 @@ export type StepTwoProps = {
   files: StepTwoFile[]
   notionPages?: StepTwoNotionPage[]
   notionCredentialId: string
+  snowindPages?: SnowindPage[]
+  snowindCredentialId?: string
   websitePages?: CrawlResultItem[]
   crawlOptions?: CrawlOptions
   websiteCrawlProvider?: DataSourceProvider

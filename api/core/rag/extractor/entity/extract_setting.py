@@ -48,6 +48,17 @@ class WebsiteInfo(BaseModel):
     only_main_content: bool = False
 
 
+class SnowindInfo(BaseModel):
+    """SnoWind import info used during extraction."""
+
+    credential_id: str
+    snowind_space_id: str
+    snowind_page_id: str
+    snowind_page_type: str
+    tenant_id: str
+    document: StoredDocumentExtractionInput | None = None
+
+
 class ExtractSetting(BaseModel):
     """
     Model class for provider response.
@@ -57,4 +68,5 @@ class ExtractSetting(BaseModel):
     upload_file: UploadFileExtractionInput | None = None
     notion_info: NotionInfo | None = None
     website_info: WebsiteInfo | None = None
+    snowind_info: SnowindInfo | None = None
     document_model: str | None = None

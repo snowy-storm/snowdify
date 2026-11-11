@@ -247,3 +247,38 @@ class SQLAlchemyDocumentRepository:
             if isinstance(page_id, str) and page_id:
                 page_ids.add(page_id)
         return frozenset(page_ids)
+
+    def list_bound_snowind_page_ids(self, dataset_ref: DatasetRef) -> frozenset[str]:
+        page_ids: set[str] = set()
+        with self._session_factory() as session:
+            documents = session.scalars(
+                select(Document).where(
+                    Document.tenant_id == dataset_ref.tenant_id,
+                    Document.dataset_id == dataset_ref.dataset_id,
+                    Document.data_source_type == "snowind_import",
+                    Document.enabled.is_(True),
+                )
+            ).all()
+        for document in documents:
+            source_info = _mapping(document.data_source_info)
+            if source_info is None:
+                continue
+            page_id = source_info.get("snowind_page_id")
+            if isinstance(page_id, str) and page_id:
+                page_ids.add(page_id)
+        return frozenset(page_ids)
+
+    def list_active_snowind_refs(self, dataset_ref: DatasetRef) -> tuple[DocumentRef, ...]:
+        with self._session_factory() as session:
+            return tuple(
+                dataset_ref.document(document_id)
+                for document_id in session.scalars(
+                    select(Document.id).where(
+                        Document.tenant_id == dataset_ref.tenant_id,
+                        Document.dataset_id == dataset_ref.dataset_id,
+                        Document.data_source_type == "snowind_import",
+                        Document.enabled.is_(True),
+                        Document.archived.is_(False),
+                    )
+                ).all()
+            )

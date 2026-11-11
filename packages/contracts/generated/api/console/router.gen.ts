@@ -31,6 +31,7 @@ import { login } from './login/orpc.gen.ts'
 import { logout } from './logout/orpc.gen.ts'
 import { notification } from './notification/orpc.gen.ts'
 import { notion } from './notion/orpc.gen.ts'
+import { snowind } from './snowind/orpc.gen.ts'
 import { oauth } from './oauth/orpc.gen.ts'
 import { onboarding } from './onboarding/orpc.gen.ts'
 import { ping } from './ping/orpc.gen.ts'
@@ -88,6 +89,7 @@ const communityContract = {
   logout,
   notification,
   notion,
+  snowind,
   oauth,
   onboarding,
   ping,

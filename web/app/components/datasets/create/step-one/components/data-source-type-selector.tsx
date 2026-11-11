@@ -24,6 +24,7 @@ type DataSourceLabelKey =
   | 'stepOne.dataSourceType.file'
   | 'stepOne.dataSourceType.notion'
   | 'stepOne.dataSourceType.web'
+  | 'stepOne.dataSourceType.snowind'
 
 type DataSourceOption = {
   type: DataSourceType
@@ -45,6 +46,10 @@ const DATA_SOURCE_OPTIONS: DataSourceOption[] = [
     type: DataSourceType.WEB,
     iconClass: s.web,
     labelKey: 'stepOne.dataSourceType.web',
+  },
+  {
+    type: DataSourceType.SNOWIND,
+    labelKey: 'stepOne.dataSourceType.snowind',
   },
 ]
 
@@ -88,7 +93,7 @@ function DataSourceTypeSelector({
       value={currentType}
       disabled={disabled}
       onValueChange={handleTypeChange}
-      className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-3"
+      className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
     >
       {visibleOptions.map((option) => (
         <RadioItem

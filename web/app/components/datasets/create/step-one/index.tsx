@@ -4,16 +4,19 @@ import type { DatasourceProviderAuthResponse } from '@dify/contracts/api/console
 import type { DialogActions } from '@langgenius/dify-ui/dialog'
 import type { DataSourceProvider, NotionPage } from '@/models/common'
 import type { CrawlOptions, CrawlResultItem, FileItem } from '@/models/datasets'
+import type { SnowindPage } from '@/models/snowind'
 import { cn } from '@langgenius/dify-ui/cn'
 import { Dialog, DialogContent, DialogTrigger } from '@langgenius/dify-ui/dialog'
 import { RiFolder6Line } from '@remixicon/react'
 import { useQuery } from '@tanstack/react-query'
 import { useBoolean } from 'ahooks'
 import { useAtomValue } from 'jotai'
-import { useCallback, useId, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import NotionConnector from '@/app/components/base/notion-connector'
 import { NotionPageSelector } from '@/app/components/base/notion-page-selector'
+import SnowindConnector from '@/app/components/base/snowind-connector'
+import SnowindImportDialog from '@/app/components/datasets/create/snowind/import-dialog'
 import VectorSpaceFull from '@/app/components/billing/vector-space-full'
 import VectorSpaceUnavailable from '@/app/components/billing/vector-space-unavailable'
 import { toCreationDataSourceType } from '@/app/components/datasets/dataset-fields'
@@ -41,6 +44,10 @@ type IStepOneProps = {
   notionCredentialId: string
   updateNotionPages: (value: NotionPage[]) => void
   updateNotionCredentialId: (credentialId: string) => void
+  snowindPages?: SnowindPage[]
+  snowindCredentialId: string
+  updateSnowindPages: (value: SnowindPage[]) => void
+  updateSnowindCredentialId: (credentialId: string) => void
   onStepChange: () => void
   changeType: (type: DataSourceType) => void
   websitePages?: CrawlResultItem[]
@@ -72,11 +79,13 @@ const MULTIPLE_ITEMS_CHECK: Record<
   (props: {
     files: FileItem[]
     notionPages: NotionPage[]
+    snowindPages: SnowindPage[]
     websitePages: CrawlResultItem[]
   }) => boolean
 > = {
   [DataSourceType.FILE]: ({ files }) => files.length > 1,
   [DataSourceType.NOTION]: ({ notionPages }) => notionPages.length > 1,
+  [DataSourceType.SNOWIND]: ({ snowindPages }) => snowindPages.length > 1,
   [DataSourceType.WEB]: ({ websitePages }) => websitePages.length > 1,
 }
 
@@ -94,6 +103,10 @@ const StepOne = ({
   notionCredentialId,
   updateNotionPages,
   updateNotionCredentialId,
+  snowindPages = [],
+  snowindCredentialId,
+  updateSnowindPages,
+  updateSnowindCredentialId,
   websitePages = [],
   updateWebsitePages,
   onWebsiteCrawlProviderChange,
@@ -128,6 +141,20 @@ const StepOne = ({
 
   const emptyDatasetDialogActionsRef = useRef<DialogActions>(null)
   const isCreatingEmptyDatasetRef = useRef(false)
+  const [snowindDialogOpen, setSnowindDialogOpen] = useState(false)
+
+  const { data: apiKeyAuthSources } = useQuery(consoleQuery.apiKeyAuth.dataSource.get.queryOptions())
+  const snowindBindings = useMemo(
+    () => (apiKeyAuthSources?.sources ?? []).filter((item) => item.provider === 'snowind' && !item.disabled),
+    [apiKeyAuthSources?.sources],
+  )
+  const isSnowindAuthed = snowindBindings.length > 0
+  const resolvedSnowindCredentialId = snowindCredentialId || snowindBindings[0]?.id || ''
+
+  useEffect(() => {
+    if (!snowindCredentialId && snowindBindings[0]?.id)
+      updateSnowindCredentialId(snowindBindings[0].id)
+  }, [snowindBindings, snowindCredentialId, updateSnowindCredentialId])
 
   // Plan upgrade modal state
   const [
@@ -198,7 +225,7 @@ const StepOne = ({
     if (isPlanUnavailable) return
     if (!supportBatchUpload && dataSourceType) {
       const checkFn = MULTIPLE_ITEMS_CHECK[dataSourceType]
-      if (checkFn?.({ files, notionPages, websitePages })) {
+      if (checkFn?.({ files, notionPages, snowindPages, websitePages })) {
         showPlanUpgradeModal()
         return
       }
@@ -211,6 +238,7 @@ const StepOne = ({
     isPlanUnavailable,
     supportBatchUpload,
     notionPages,
+    snowindPages,
     showPlanUpgradeModal,
     websitePages,
   ])
@@ -328,6 +356,57 @@ const StepOne = ({
                         onClick={onStepChange}
                       />
                     </>
+                  )}
+                </>
+              )}
+
+              {/* SnoWind Data Source */}
+              {dataSourceType === DataSourceType.SNOWIND && (
+                <>
+                  <div
+                    className={cn(
+                      'mb-8 w-full max-w-160',
+                      !shouldShowDataSourceTypeList && 'mt-12',
+                    )}
+                  >
+                    <SnowindConnector
+                      bound={isSnowindAuthed}
+                      onSetting={onSetting}
+                      onFetch={() => setSnowindDialogOpen(true)}
+                    />
+                  </div>
+                  {isSnowindAuthed && snowindPages.length > 0 && (
+                    <div className="mb-4 system-sm-regular text-text-tertiary">
+                      {t(($) => $['stepOne.snowindSelectedCount'], {
+                        ns: 'datasetCreation',
+                        count: snowindPages.length,
+                      })}
+                    </div>
+                  )}
+                  {isSnowindAuthed && (
+                    <NextStepButton
+                      disabled={
+                        isPlanUnavailable ||
+                        isShowVectorSpaceFull ||
+                        isVectorSpaceUnavailable ||
+                        !snowindPages.length
+                      }
+                      onClick={onStepChange}
+                    />
+                  )}
+                  {isSnowindAuthed && (
+                    <SnowindImportDialog
+                      open={snowindDialogOpen}
+                      onOpenChange={setSnowindDialogOpen}
+                      credentialId={resolvedSnowindCredentialId}
+                      datasetId={datasetId}
+                      mode="create"
+                      onConfirm={(pages) => {
+                        updateSnowindPages(pages)
+                        if (!snowindCredentialId && resolvedSnowindCredentialId)
+                          updateSnowindCredentialId(resolvedSnowindCredentialId)
+                      }}
+                    />
                   )}
                 </>
               )}

@@ -113,6 +113,21 @@ class SQLAlchemyDatasetRepository:
                 )
             )
 
+    def is_snowind_dataset(self, dataset_ref: DatasetRef) -> bool:
+        """Return whether the owned dataset is configured for SnoWind imports."""
+        with self._session_factory() as session:
+            return bool(
+                session.scalar(
+                    select(
+                        exists().where(
+                            Dataset.id == dataset_ref.dataset_id,
+                            Dataset.tenant_id == dataset_ref.tenant_id,
+                            Dataset.data_source_type == "snowind_import",
+                        )
+                    )
+                )
+            )
+
     def get_access_snapshot(
         self,
         *,

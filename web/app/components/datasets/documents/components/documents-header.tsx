@@ -56,6 +56,8 @@ type DocumentsHeaderProps = {
 
   // Actions
   onAddDocument: () => void
+  onAppendSnowind?: () => void
+  onSyncSnowind?: () => void
 }
 
 const DocumentsHeader: FC<DocumentsHeaderProps> = ({
@@ -83,6 +85,8 @@ const DocumentsHeader: FC<DocumentsHeaderProps> = ({
   onDeleteMetaData,
   onBuiltInEnabledChange,
   onAddDocument,
+  onAppendSnowind,
+  onSyncSnowind,
 }) => {
   const { t } = useTranslation(['dataset', 'datasetDocuments'])
   const statusFilterId = useId()
@@ -92,6 +96,7 @@ const DocumentsHeader: FC<DocumentsHeaderProps> = ({
 
   const isDataSourceNotion = dataSourceType === DataSourceType.NOTION
   const isDataSourceWeb = dataSourceType === DataSourceType.WEB
+  const isDataSourceSnowind = dataSourceType === DataSourceType.SNOWIND
 
   const statusFilterItems: SelectOption[] = useMemo(
     () => [
@@ -126,9 +131,10 @@ const DocumentsHeader: FC<DocumentsHeaderProps> = ({
   // Determine add button text based on data source type
   const addButtonText = useMemo(() => {
     if (isDataSourceNotion) return t(($) => $['list.addPages'], { ns: 'datasetDocuments' })
+    if (isDataSourceSnowind) return t(($) => $['list.appendSnowind'], { ns: 'datasetDocuments' })
     if (isDataSourceWeb) return t(($) => $['list.addUrl'], { ns: 'datasetDocuments' })
     return t(($) => $['list.addFile'], { ns: 'datasetDocuments' })
-  }, [isDataSourceNotion, isDataSourceWeb, t])
+  }, [isDataSourceNotion, isDataSourceSnowind, isDataSourceWeb, t])
 
   return (
     <>
@@ -214,8 +220,17 @@ const DocumentsHeader: FC<DocumentsHeaderProps> = ({
               onIsBuiltInEnabledChange={onBuiltInEnabledChange}
             />
           )}
+          {embeddingAvailable && canAddDocument && isDataSourceSnowind && onSyncSnowind && (
+            <Button variant="secondary" onClick={onSyncSnowind} className="shrink-0">
+              {t(($) => $['list.syncSnowind'], { ns: 'datasetDocuments' })}
+            </Button>
+          )}
           {embeddingAvailable && canAddDocument && (
-            <Button variant="primary" onClick={onAddDocument} className="shrink-0">
+            <Button
+              variant="primary"
+              onClick={isDataSourceSnowind && onAppendSnowind ? onAppendSnowind : onAddDocument}
+              className="shrink-0"
+            >
               <span className="i-heroicons-plus-solid size-4 stroke-current" />
               {addButtonText}
             </Button>
